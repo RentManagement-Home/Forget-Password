@@ -110,7 +110,6 @@
               <label for="verified-email" class="block text-sm font-medium text-slate-800">
                 Verified Email ID
               </label>
-              <span id="email-state-label" class="text-xs text-slate-500">Editable</span>
             </div>
             <div class="relative">
               <input
@@ -291,14 +290,6 @@
       </section>
     </main>
 
-    <!-- Footer -->
-    <footer class="border-t border-slate-200 bg-white">
-      <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-        <span>KirayaHub Password Reset</span>
-        <span class="font-mono">kirayahub-3ad7c.firebaseapp.com</span>
-      </div>
-    </footer>
-
     <!-- Firebase Authentication SDK & Password Reset Logic (Auth Only) -->
     <script type="module">
       import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
@@ -340,7 +331,6 @@
 
       const resetForm = document.getElementById("reset-form");
       const emailInput = document.getElementById("verified-email");
-      const emailStateLabel = document.getElementById("email-state-label");
       const emailLockIcon = document.getElementById("email-lock-icon");
       const emailError = document.getElementById("email-error");
       const emailHint = document.getElementById("email-hint");
@@ -402,8 +392,6 @@
           emailInput.setAttribute("aria-readonly", "true");
           emailInput.className =
             "w-full h-11 rounded-lg border border-slate-200 bg-slate-50 pl-3.5 pr-10 font-mono text-base sm:text-sm text-slate-800 cursor-not-allowed focus:outline-none";
-          emailStateLabel.textContent = "Verified from reset link";
-          emailStateLabel.className = "text-xs font-medium text-emerald-700";
           emailLockIcon.classList.remove("hidden");
           emailHint.textContent =
             "Locked to this reset link so no other Firebase Authentication account can be modified.";
@@ -414,8 +402,6 @@
           emailInput.removeAttribute("aria-readonly");
           emailInput.className =
             "w-full h-11 rounded-lg border border-slate-300 bg-white px-3.5 font-mono text-base sm:text-sm text-slate-900 placeholder:font-sans placeholder:text-slate-400 transition-colors focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-700/20";
-          emailStateLabel.textContent = "Editable";
-          emailStateLabel.className = "text-xs text-slate-500";
           emailLockIcon.classList.add("hidden");
           emailHint.textContent =
             "Type your registered email address, or open this page from your Firebase password reset email to auto-verify.";
