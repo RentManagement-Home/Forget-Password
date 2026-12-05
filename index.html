@@ -3,6 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
     <title>KirayaHub Password Reset</title>
     <link rel="icon" type="image/png" href="./reset.png">
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -370,14 +373,18 @@
       import {
         confirmPasswordReset,
         getAuth,
+        inMemoryPersistence,
+        initializeAuth,
         sendPasswordResetEmail,
         verifyPasswordResetCode,
       } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
       import {
         collection,
-        getDocs,
+        getDocsFromServer,
         getFirestore,
+        initializeFirestore,
         limit,
+        memoryLocalCache,
         query,
         where,
       } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
@@ -394,8 +401,20 @@
       };
 
       const app = initializeApp(firebaseConfig);
-      const auth = getAuth(app);
-      const db = getFirestore(app);
+      const auth = (() => {
+        try {
+          return initializeAuth(app, { persistence: inMemoryPersistence });
+        } catch {
+          return getAuth(app);
+        }
+      })();
+      const db = (() => {
+        try {
+          return initializeFirestore(app, { localCache: memoryLocalCache() });
+        } catch {
+          return getFirestore(app);
+        }
+      })();
 
       const USERNAME_PATTERN = /^[a-zA-Z0-9._-]+$/;
       const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -550,7 +569,7 @@
         for (const collectionName of FIRESTORE_USER_COLLECTIONS) {
           for (const candidate of candidates) {
             try {
-              const snap = await getDocs(
+              const snap = await getDocsFromServer(
                 query(collection(db, collectionName), where("email", "==", candidate), limit(1))
               );
               anyQuerySucceeded = true;
