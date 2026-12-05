@@ -55,24 +55,19 @@
     </header>
 
     <!-- Main Workspace -->
-    <main id="password-reset" class="flex-1 w-full max-w-2xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-5">
-      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-        <div class="flex flex-wrap items-center gap-2">
-          <span>Firebase Auth</span>
-          <span aria-hidden="true">&middot;</span>
-          <span class="font-mono text-slate-700">kirayahub-3ad7c</span>
-        </div>
-        <span id="verification-status">Verifying reset link...</span>
+    <main id="password-reset" class="flex-1 w-full max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-4">
+      <div class="flex flex-wrap items-center justify-end gap-2 text-xs text-slate-500">
+        <span id="verification-status">Ready to reset password</span>
       </div>
 
-      <!-- 1. Verifying Link Skeleton State -->
+      <!-- 1. Verifying Link Skeleton State (Shown only while checking an oobCode) -->
       <section
         id="verifying-view"
         aria-live="polite"
-        class="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 space-y-5"
+        class="hidden bg-white border border-slate-200 rounded-xl p-6 sm:p-7 space-y-5"
       >
         <div class="space-y-2">
-          <h1 class="text-2xl sm:text-[28px] font-bold tracking-tight text-slate-900">
+          <h1 class="text-2xl sm:text-[26px] font-bold tracking-tight text-slate-900">
             Verifying Reset Link
           </h1>
           <p class="text-sm text-slate-600 leading-relaxed">
@@ -86,100 +81,64 @@
         </div>
       </section>
 
-      <!-- 2. Invalid or Expired Reset Link View (Form Hidden) -->
-      <section
-        id="invalid-view"
-        aria-labelledby="invalid-heading"
-        class="hidden bg-white border border-slate-200 rounded-xl p-6 sm:p-8 space-y-5"
-      >
-        <div class="flex items-start gap-3.5">
-          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-700">
-            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="8" x2="12" y2="12" />
-              <line x1="12" y1="16" x2="12.01" y2="16" />
-            </svg>
-          </div>
-          <div class="space-y-1.5">
-            <h1 id="invalid-heading" class="text-2xl sm:text-[26px] font-bold tracking-tight text-slate-900">
-              Invalid or Expired Reset Link
-            </h1>
-            <p id="invalid-reason" class="text-sm text-slate-600 leading-relaxed">
-              This password reset link is missing, invalid, or has expired. Please request a fresh password reset email from your KirayaHub login page.
-            </p>
-          </div>
-        </div>
-
-        <div class="pt-4 border-t border-slate-100 text-xs text-slate-500 leading-relaxed space-y-1">
-          <p class="font-medium text-slate-700">Why am I seeing this?</p>
-          <p>
-            Password reset links are single-use and strictly verified by Firebase Authentication. Open the most recent reset email sent to your inbox or request a new link.
-          </p>
-        </div>
-      </section>
-
-      <!-- 3. Verified Password Reset Form View -->
+      <!-- 2. Main "Set a New Password" Form View (Opens directly on normal visits) -->
       <section
         id="reset-form-view"
         aria-labelledby="reset-heading"
-        class="hidden bg-white border border-slate-200 rounded-xl p-5 sm:p-8"
+        class="bg-white border border-slate-200 rounded-xl p-5 sm:p-7"
       >
-        <div class="mb-6">
-          <h1 id="reset-heading" class="text-2xl sm:text-[28px] font-bold tracking-tight text-slate-900">
+        <div class="mb-5">
+          <h1 id="reset-heading" class="text-2xl sm:text-[26px] font-bold tracking-tight text-slate-900">
             Set a New Password
           </h1>
-          <p class="mt-1.5 text-sm text-slate-600 leading-relaxed">
-            Your reset link has been verified. This update applies strictly to the verified Firebase Authentication email below.
-          </p>
         </div>
 
-        <!-- Inline Error Banner -->
+        <!-- Inline Notice Banner (Error / Success / Info) -->
         <div
-          id="error-banner"
-          role="alert"
-          aria-live="assertive"
-          class="hidden mb-6 flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
+          id="notice-banner"
+          role="status"
+          aria-live="polite"
+          class="hidden mb-5 flex items-start gap-3 rounded-lg border px-4 py-3 text-sm"
         >
-          <svg class="h-4 w-4 mt-0.5 shrink-0 text-red-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <circle cx="12" cy="12" r="10" />
-            <line x1="12" y1="8" x2="12" y2="12" />
-            <line x1="12" y1="16" x2="12.01" y2="16" />
-          </svg>
-          <span id="error-banner-text" class="font-medium"></span>
+          <span id="notice-banner-text" class="font-medium leading-relaxed"></span>
         </div>
 
-        <form id="reset-form" novalidate class="space-y-5">
-          <!-- Verified Email (Strictly Read-Only) -->
+        <form id="reset-form" novalidate class="space-y-4">
+          <!-- 1. Verified Email ID -->
           <div>
             <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 mb-1.5">
               <label for="verified-email" class="block text-sm font-medium text-slate-800">
                 Verified Email ID
               </label>
-              <span class="text-xs font-medium text-emerald-700">Verified from reset link</span>
+              <span id="email-state-label" class="text-xs text-slate-500">Editable</span>
             </div>
             <div class="relative">
               <input
                 id="verified-email"
                 name="email"
                 type="email"
-                readonly
-                aria-readonly="true"
-                autocomplete="username"
-                class="w-full h-11 rounded-lg border border-slate-200 bg-slate-50 pl-3.5 pr-10 font-mono text-base sm:text-sm text-slate-800 cursor-not-allowed focus:outline-none"
+                autocomplete="email"
+                placeholder="e.g. aarav@kirayahub.in"
+                class="w-full h-11 rounded-lg border border-slate-300 bg-white px-3.5 font-mono text-base sm:text-sm text-slate-900 placeholder:font-sans placeholder:text-slate-400 transition-colors focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-700/20"
               />
-              <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true">
+              <span
+                id="email-lock-icon"
+                class="hidden pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+                aria-hidden="true"
+              >
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
                   <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                 </svg>
               </span>
             </div>
-            <p class="mt-1.5 text-xs text-slate-500">
-              Locked to this reset code so no other account can be modified.
+            <p id="email-error" role="alert" class="hidden mt-1.5 text-xs font-medium text-red-700"></p>
+            <p id="email-hint" class="mt-1.5 text-xs text-slate-500">
+              Type your registered email address, or open this page from your Firebase password reset email to auto-verify.
             </p>
           </div>
 
-          <!-- Optional Username -->
+          <!-- 2. Username (Optional) -->
           <div>
             <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 mb-1.5">
               <label for="optional-username" class="block text-sm font-medium text-slate-800">
@@ -202,7 +161,7 @@
             </p>
           </div>
 
-          <!-- New Password -->
+          <!-- 3. New Password -->
           <div>
             <label for="new-password" class="block text-sm font-medium text-slate-800 mb-1.5">
               New Password
@@ -231,7 +190,7 @@
             <p id="new-password-error" role="alert" class="hidden mt-1.5 text-xs font-medium text-red-700"></p>
           </div>
 
-          <!-- Confirm New Password -->
+          <!-- 4. Confirm New Password -->
           <div>
             <label for="confirm-password" class="block text-sm font-medium text-slate-800 mb-1.5">
               Confirm New Password
@@ -260,22 +219,23 @@
             <p id="confirm-password-error" role="alert" class="hidden mt-1.5 text-xs font-medium text-red-700"></p>
           </div>
 
-          <!-- Password Criteria Summary -->
-          <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-500">
-            <span id="rule-length" class="transition-colors">At least 6 characters</span>
-            <span aria-hidden="true">&middot;</span>
-            <span id="rule-match" class="transition-colors">Passwords match</span>
+          <!-- Live Password Criteria Indicator -->
+          <div aria-live="polite" class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs pt-0.5">
+            <span id="rule-length" class="text-slate-500 transition-colors">At least 6 characters</span>
+            <span aria-hidden="true" class="text-slate-400">&middot;</span>
+            <span id="rule-match" class="text-slate-500 transition-colors">Enter matching passwords</span>
           </div>
 
-          <!-- Submit Row -->
+          <!-- Action Row -->
           <div class="pt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-slate-100">
-            <p class="text-xs text-slate-500">
+            <p id="verified-save-note" class="hidden text-xs text-slate-500">
               Saved directly to Firebase Authentication
             </p>
             <button
               id="submit-btn"
               type="submit"
-              class="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-11 px-5 rounded-lg bg-blue-700 text-sm font-medium text-white hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              disabled
+              class="sm:ml-auto w-full sm:w-auto inline-flex items-center justify-center gap-2 h-11 px-5 rounded-lg bg-blue-700 text-sm font-medium text-white hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 disabled:opacity-45 disabled:hover:bg-blue-700 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               Update Password
             </button>
@@ -283,13 +243,13 @@
         </form>
       </section>
 
-      <!-- 4. Password Reset Success View -->
+      <!-- 3. Password Reset Success View -->
       <section
         id="success-view"
         aria-labelledby="success-heading"
         role="status"
         aria-live="polite"
-        class="hidden bg-white border border-slate-200 rounded-xl p-6 sm:p-8 space-y-5"
+        class="hidden bg-white border border-slate-200 rounded-xl p-6 sm:p-7 space-y-5"
       >
         <div class="flex items-start gap-3.5">
           <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700">
@@ -345,6 +305,7 @@
       import {
         confirmPasswordReset,
         getAuth,
+        sendPasswordResetEmail,
         verifyPasswordResetCode,
       } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 
@@ -363,35 +324,39 @@
       const auth = getAuth(app);
 
       const USERNAME_PATTERN = /^[a-zA-Z0-9._-]+$/;
+      const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       const MIN_PASSWORD_LENGTH = 6;
 
-      // Locked verification state — strictly bound to the verified oobCode
       let verifiedOobCode = null;
       let verifiedEmail = null;
       let safeContinueUrl = null;
+      let isBusy = false;
 
       // DOM References
       const verificationStatus = document.getElementById("verification-status");
       const verifyingView = document.getElementById("verifying-view");
-      const invalidView = document.getElementById("invalid-view");
-      const invalidHeading = document.getElementById("invalid-heading");
-      const invalidReason = document.getElementById("invalid-reason");
       const resetFormView = document.getElementById("reset-form-view");
       const successView = document.getElementById("success-view");
 
       const resetForm = document.getElementById("reset-form");
-      const verifiedEmailInput = document.getElementById("verified-email");
+      const emailInput = document.getElementById("verified-email");
+      const emailStateLabel = document.getElementById("email-state-label");
+      const emailLockIcon = document.getElementById("email-lock-icon");
+      const emailError = document.getElementById("email-error");
+      const emailHint = document.getElementById("email-hint");
       const usernameInput = document.getElementById("optional-username");
-      const newPasswordInput = document.getElementById("new-password");
-      const confirmPasswordInput = document.getElementById("confirm-password");
       const usernameError = document.getElementById("username-error");
       const usernameHint = document.getElementById("username-hint");
+      const newPasswordInput = document.getElementById("new-password");
       const newPasswordError = document.getElementById("new-password-error");
+      const confirmPasswordInput = document.getElementById("confirm-password");
       const confirmPasswordError = document.getElementById("confirm-password-error");
       const ruleLength = document.getElementById("rule-length");
       const ruleMatch = document.getElementById("rule-match");
-      const errorBanner = document.getElementById("error-banner");
-      const errorBannerText = document.getElementById("error-banner-text");
+
+      const noticeBanner = document.getElementById("notice-banner");
+      const noticeBannerText = document.getElementById("notice-banner-text");
+      const verifiedSaveNote = document.getElementById("verified-save-note");
       const submitBtn = document.getElementById("submit-btn");
 
       const successEmail = document.getElementById("success-email");
@@ -402,35 +367,61 @@
 
       function showOnlyView(viewName) {
         verifyingView.classList.add("hidden");
-        invalidView.classList.add("hidden");
         resetFormView.classList.add("hidden");
         successView.classList.add("hidden");
-
         if (viewName === "verifying") verifyingView.classList.remove("hidden");
-        if (viewName === "invalid") invalidView.classList.remove("hidden");
         if (viewName === "form") resetFormView.classList.remove("hidden");
         if (viewName === "success") successView.classList.remove("hidden");
       }
 
-      function showInvalidLink(title, message) {
-        verifiedOobCode = null;
-        verifiedEmail = null;
-        invalidHeading.textContent = title || "Invalid or Expired Reset Link";
-        invalidReason.textContent =
-          message ||
-          "This password reset link is missing, invalid, or has expired. Please request a fresh password reset email from your KirayaHub login page.";
-        verificationStatus.textContent = "Reset link invalid or expired";
-        showOnlyView("invalid");
-      }
-
-      function showErrorBanner(message) {
+      function setNotice(tone, message) {
         if (!message) {
-          errorBanner.classList.add("hidden");
-          errorBannerText.textContent = "";
+          noticeBanner.classList.add("hidden");
+          noticeBannerText.textContent = "";
           return;
         }
-        errorBannerText.textContent = message;
-        errorBanner.classList.remove("hidden");
+        noticeBannerText.textContent = message;
+        noticeBanner.setAttribute("role", tone === "error" ? "alert" : "status");
+        noticeBanner.setAttribute("aria-live", tone === "error" ? "assertive" : "polite");
+        if (tone === "success") {
+          noticeBanner.className =
+            "mb-5 flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900";
+        } else if (tone === "info") {
+          noticeBanner.className =
+            "mb-5 flex items-start gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-950";
+        } else {
+          noticeBanner.className =
+            "mb-5 flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900";
+        }
+      }
+
+      function applyEmailVerifiedState(isVerified, emailValue) {
+        if (isVerified && emailValue) {
+          emailInput.value = emailValue;
+          emailInput.readOnly = true;
+          emailInput.setAttribute("aria-readonly", "true");
+          emailInput.className =
+            "w-full h-11 rounded-lg border border-slate-200 bg-slate-50 pl-3.5 pr-10 font-mono text-base sm:text-sm text-slate-800 cursor-not-allowed focus:outline-none";
+          emailStateLabel.textContent = "Verified from reset link";
+          emailStateLabel.className = "text-xs font-medium text-emerald-700";
+          emailLockIcon.classList.remove("hidden");
+          emailHint.textContent =
+            "Locked to this reset link so no other Firebase Authentication account can be modified.";
+          verificationStatus.textContent = "Reset link verified";
+          verifiedSaveNote.classList.remove("hidden");
+        } else {
+          emailInput.readOnly = false;
+          emailInput.removeAttribute("aria-readonly");
+          emailInput.className =
+            "w-full h-11 rounded-lg border border-slate-300 bg-white px-3.5 font-mono text-base sm:text-sm text-slate-900 placeholder:font-sans placeholder:text-slate-400 transition-colors focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-700/20";
+          emailStateLabel.textContent = "Editable";
+          emailStateLabel.className = "text-xs text-slate-500";
+          emailLockIcon.classList.add("hidden");
+          emailHint.textContent =
+            "Type your registered email address, or open this page from your Firebase password reset email to auto-verify.";
+          verificationStatus.textContent = "Ready to reset password";
+          verifiedSaveNote.classList.add("hidden");
+        }
       }
 
       function sanitizeContinueUrl(raw) {
@@ -450,81 +441,91 @@
         switch (code) {
           case "auth/expired-action-code":
             return {
-              title: "Invalid or Expired Reset Link",
               message:
-                "This password reset link has expired. Please request a new password reset email and open the latest link.",
+                "This reset link has expired. Enter your email below and click Send Reset Link to get a fresh one.",
               isLinkInvalid: true,
             };
           case "auth/invalid-action-code":
             return {
-              title: "Invalid or Expired Reset Link",
               message:
-                "This password reset link is invalid or has already been used. Please request a new password reset email.",
+                "This reset link is invalid or has already been used. Enter your email below to request a fresh reset link.",
               isLinkInvalid: true,
+            };
+          case "auth/invalid-email":
+            return {
+              message: "Please enter a valid email address associated with your KirayaHub account.",
+              isLinkInvalid: false,
             };
           case "auth/user-disabled":
             return {
-              title: "Account Disabled",
               message:
                 "This Firebase Authentication account has been disabled. Contact a KirayaHub administrator.",
               isLinkInvalid: true,
             };
           case "auth/user-not-found":
             return {
-              title: "Invalid or Expired Reset Link",
               message:
-                "No Firebase Authentication account matches this reset code. Please request a new password reset email.",
-              isLinkInvalid: true,
+                "No KirayaHub account was found for that email address. Check the spelling and try again.",
+              isLinkInvalid: false,
             };
           case "auth/weak-password":
             return {
-              title: "Weak Password",
               message:
                 "Password is too weak. Choose a stronger password with at least 6 characters.",
               isLinkInvalid: false,
             };
           case "auth/network-request-failed":
             return {
-              title: "Network Error",
               message:
                 "Could not reach Firebase Authentication. Check your internet connection and try again.",
               isLinkInvalid: false,
             };
+          case "auth/too-many-requests":
+            return {
+              message: "Too many reset requests were made. Please wait a moment and try again.",
+              isLinkInvalid: false,
+            };
           default:
             return {
-              title: "Invalid or Expired Reset Link",
               message:
-                "Unable to verify this password reset link. Please request a new reset email.",
+                "We could not verify that reset link. Enter your email below to send a new password reset link.",
               isLinkInvalid: true,
             };
         }
       }
 
-      function updatePasswordCriteriaUI() {
+      function syncPasswordState() {
         const pwd = newPasswordInput.value;
         const confirmPwd = confirmPasswordInput.value;
+        const hasMinLength = pwd.length >= MIN_PASSWORD_LENGTH;
+        const hasMatch = pwd.length > 0 && confirmPwd.length > 0 && pwd === confirmPwd;
 
-        if (pwd.length >= MIN_PASSWORD_LENGTH) {
+        if (hasMinLength) {
           ruleLength.textContent = "At least 6 characters (met)";
           ruleLength.className = "font-medium text-emerald-700 transition-colors";
+        } else if (pwd.length > 0) {
+          ruleLength.textContent = "At least 6 characters";
+          ruleLength.className = "font-medium text-red-700 transition-colors";
         } else {
           ruleLength.textContent = "At least 6 characters";
           ruleLength.className = "text-slate-500 transition-colors";
         }
 
-        if (pwd.length > 0 && confirmPwd.length > 0 && pwd === confirmPwd) {
-          ruleMatch.textContent = "Passwords match (met)";
+        if (hasMatch) {
+          ruleMatch.textContent = "Passwords match";
           ruleMatch.className = "font-medium text-emerald-700 transition-colors";
-        } else if (confirmPwd.length > 0 && pwd !== confirmPwd) {
+        } else if (confirmPwd.length > 0) {
           ruleMatch.textContent = "Passwords do not match";
           ruleMatch.className = "font-medium text-red-700 transition-colors";
         } else {
-          ruleMatch.textContent = "Passwords match";
+          ruleMatch.textContent = "Enter matching passwords";
           ruleMatch.className = "text-slate-500 transition-colors";
         }
+
+        submitBtn.disabled = isBusy || !(hasMinLength && hasMatch);
       }
 
-      // Password visibility toggles
+      // Eye show/hide toggles
       document.getElementById("toggle-new-password").addEventListener("click", (e) => {
         const isPass = newPasswordInput.type === "password";
         newPasswordInput.type = isPass ? "text" : "password";
@@ -537,85 +538,91 @@
         e.currentTarget.setAttribute("aria-label", isPass ? "Hide confirm password" : "Show confirm password");
       });
 
-      // Live input listeners
+      // Input handlers
+      emailInput.addEventListener("input", () => {
+        emailError.classList.add("hidden");
+        emailHint.classList.remove("hidden");
+        setNotice(null, "");
+      });
       usernameInput.addEventListener("input", () => {
         usernameError.classList.add("hidden");
         usernameHint.classList.remove("hidden");
-        showErrorBanner("");
+        setNotice(null, "");
       });
       newPasswordInput.addEventListener("input", () => {
         newPasswordError.classList.add("hidden");
-        showErrorBanner("");
-        updatePasswordCriteriaUI();
+        setNotice(null, "");
+        syncPasswordState();
       });
       confirmPasswordInput.addEventListener("input", () => {
         confirmPasswordError.classList.add("hidden");
-        showErrorBanner("");
-        updatePasswordCriteriaUI();
+        setNotice(null, "");
+        syncPasswordState();
       });
 
-      // Step 1: Extract and verify oobCode on page load
+      // Step 1: Smooth init — open form directly when no oobCode, verify when present
       async function initPasswordReset() {
         const params = new URLSearchParams(window.location.search);
         const mode = params.get("mode");
         const oobCode = (params.get("oobCode") || "").trim();
         safeContinueUrl = sanitizeContinueUrl(params.get("continueUrl"));
 
-        if (mode && mode !== "resetPassword") {
-          showInvalidLink(
-            "Invalid or Expired Reset Link",
-            "This link is not a valid password reset action link. Please open the password reset link sent to your email."
-          );
-          return;
-        }
+        syncPasswordState();
 
-        if (!oobCode) {
-          showInvalidLink(
-            "Invalid or Expired Reset Link",
-            "No password reset code was found in this link. Please open the complete reset link from your email or request a new one."
-          );
+        if (!oobCode || (mode && mode !== "resetPassword")) {
+          applyEmailVerifiedState(false, "");
+          showOnlyView("form");
+          if (mode && mode !== "resetPassword") {
+            setNotice(
+              "info",
+              "This link was not a password reset action link. Enter your email below to send a fresh password reset email."
+            );
+          }
           return;
         }
 
         showOnlyView("verifying");
 
         try {
-          // Strictly verify the oobCode and retrieve the bound user email
           const email = await verifyPasswordResetCode(auth, oobCode);
           verifiedOobCode = oobCode;
           verifiedEmail = email;
-
-          verifiedEmailInput.value = email;
-          verificationStatus.textContent = "Reset link verified";
+          applyEmailVerifiedState(true, email);
           showOnlyView("form");
         } catch (err) {
           const mapped = mapAuthError(err && err.code);
-          showInvalidLink(mapped.title, mapped.message);
+          verifiedOobCode = null;
+          verifiedEmail = null;
+          applyEmailVerifiedState(false, "");
+          showOnlyView("form");
+          setNotice("error", mapped.message);
         }
       }
 
-      // Step 2: Validate inputs and confirm password reset with Firebase Auth
+      // Step 2: Strict password validation and update/fallback submit
       resetForm.addEventListener("submit", async (e) => {
         e.preventDefault();
-        showErrorBanner("");
+        setNotice(null, "");
+        emailError.classList.add("hidden");
+        emailHint.classList.remove("hidden");
         usernameError.classList.add("hidden");
         usernameHint.classList.remove("hidden");
         newPasswordError.classList.add("hidden");
         confirmPasswordError.classList.add("hidden");
 
-        if (!verifiedOobCode || !verifiedEmail) {
-          showInvalidLink(
-            "Invalid or Expired Reset Link",
-            "Your password reset session is no longer valid. Please request a fresh password reset email."
-          );
-          return;
-        }
-
+        const email = (verifiedEmail || emailInput.value).trim();
         const username = usernameInput.value.trim().toLowerCase();
         const newPassword = newPasswordInput.value;
         const confirmPassword = confirmPasswordInput.value;
 
         let valid = true;
+
+        if (!email || !EMAIL_PATTERN.test(email)) {
+          emailError.textContent = "Please enter a valid email address.";
+          emailError.classList.remove("hidden");
+          emailHint.classList.add("hidden");
+          valid = false;
+        }
 
         if (username.length > 0 && (username.length < 3 || !USERNAME_PATTERN.test(username))) {
           usernameError.textContent =
@@ -631,11 +638,7 @@
           valid = false;
         }
 
-        if (!confirmPassword) {
-          confirmPasswordError.textContent = "Please confirm your new password.";
-          confirmPasswordError.classList.remove("hidden");
-          valid = false;
-        } else if (confirmPassword !== newPassword) {
+        if (!confirmPassword || confirmPassword !== newPassword) {
           confirmPasswordError.textContent = "Passwords do not match.";
           confirmPasswordError.classList.remove("hidden");
           valid = false;
@@ -643,47 +646,59 @@
 
         if (!valid) return;
 
-        submitBtn.disabled = true;
+        isBusy = true;
         submitBtn.textContent = "Updating Password...";
+        syncPasswordState();
 
         try {
-          // Strictly saves the new password to the verified oobCode user in Firebase Auth
-          await confirmPasswordReset(auth, verifiedOobCode, newPassword);
+          if (verifiedOobCode && verifiedEmail) {
+            // Verified email reset link: update password directly in Firebase Auth
+            await confirmPasswordReset(auth, verifiedOobCode, newPassword);
 
-          const completedEmail = verifiedEmail;
-          verifiedOobCode = null;
-          newPasswordInput.value = "";
-          confirmPasswordInput.value = "";
-          newPasswordInput.type = "password";
-          confirmPasswordInput.type = "password";
+            const completedEmail = verifiedEmail;
+            verifiedOobCode = null;
+            newPasswordInput.value = "";
+            confirmPasswordInput.value = "";
+            newPasswordInput.type = "password";
+            confirmPasswordInput.type = "password";
 
-          successEmail.textContent = completedEmail;
-          if (username) {
-            successUsername.textContent = "@" + username;
-            successUsernameRow.classList.remove("hidden");
+            successEmail.textContent = completedEmail;
+            if (username) {
+              successUsername.textContent = "@" + username;
+              successUsernameRow.classList.remove("hidden");
+            } else {
+              successUsernameRow.classList.add("hidden");
+            }
+
+            if (safeContinueUrl) {
+              continueLink.href = safeContinueUrl;
+              continueWrap.classList.remove("hidden");
+            } else {
+              continueWrap.classList.add("hidden");
+            }
+
+            verificationStatus.textContent = "Password updated";
+            showOnlyView("success");
           } else {
-            successUsernameRow.classList.add("hidden");
+            // Direct visit without oobCode: smoothly send Firebase password reset link
+            await sendPasswordResetEmail(auth, email);
+            setNotice(
+              "success",
+              `Firebase Authentication requires verifying your email link before saving a new password. A fresh reset link has been sent to ${email} — open it to return here and finish updating your password.`
+            );
           }
-
-          if (safeContinueUrl) {
-            continueLink.href = safeContinueUrl;
-            continueWrap.classList.remove("hidden");
-          } else {
-            continueWrap.classList.add("hidden");
-          }
-
-          verificationStatus.textContent = "Password updated";
-          showOnlyView("success");
         } catch (err) {
           const mapped = mapAuthError(err && err.code);
-          if (mapped.isLinkInvalid) {
-            showInvalidLink(mapped.title, mapped.message);
-          } else {
-            showErrorBanner(mapped.message);
+          if (mapped.isLinkInvalid && verifiedOobCode) {
+            verifiedOobCode = null;
+            verifiedEmail = null;
+            applyEmailVerifiedState(false, "");
           }
+          setNotice("error", mapped.message);
         } finally {
-          submitBtn.disabled = false;
+          isBusy = false;
           submitBtn.textContent = "Update Password";
+          syncPasswordState();
         }
       });
 
