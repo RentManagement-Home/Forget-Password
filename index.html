@@ -141,16 +141,6 @@
           </h1>
         </div>
 
-        <!-- Inline Notice Banner (Error / Success / Info) -->
-        <div
-          id="notice-banner"
-          role="status"
-          aria-live="polite"
-          class="hidden mb-4 sm:mb-5 flex items-start gap-2.5 sm:gap-3 rounded-lg border px-3.5 sm:px-4 py-3 text-sm min-w-0"
-        >
-          <span id="notice-banner-text" class="font-medium leading-relaxed break-words min-w-0 flex-1"></span>
-        </div>
-
         <form id="reset-form" novalidate class="space-y-4 min-w-0">
           <!-- 1. Verified Email ID (Required) -->
           <div class="min-w-0">
@@ -317,7 +307,7 @@
               Password Updated Successfully
             </h1>
             <p class="text-sm text-slate-600 leading-relaxed break-words">
-              Your new password has been saved to your Firebase Authentication profile. You can now log in with your new password across all connected KirayaHub projects.
+              Your new password has been saved, and all active sessions for this account across other devices and browsers have been logged out. You can now sign in with your new password.
             </p>
           </div>
         </div>
@@ -344,6 +334,38 @@
         </div>
       </section>
     </main>
+
+    <!-- Side Toast Notification -->
+    <div
+      id="side-toast-notification"
+      role="status"
+      aria-live="polite"
+      class="hidden fixed bottom-5 right-3 sm:right-6 z-40 w-[calc(100vw-1.5rem)] max-w-xs overflow-hidden rounded-xl border border-emerald-200 bg-white text-slate-900 shadow-lg shadow-emerald-950/10 transition-all duration-200"
+    >
+      <div class="flex items-start gap-3 p-3.5 sm:p-4">
+        <div
+          id="side-toast-icon"
+          class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700"
+          aria-hidden="true"
+        ></div>
+        <p
+          id="side-toast-message"
+          class="flex-1 min-w-0 pt-0.5 text-sm font-semibold leading-snug text-slate-900 break-words"
+        ></p>
+        <button
+          id="side-toast-close"
+          type="button"
+          aria-label="Dismiss notification"
+          class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 transition-colors cursor-pointer"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="side-toast-bar" class="h-1 w-full bg-emerald-500" aria-hidden="true"></div>
+    </div>
 
     <!-- Screen Capture & Privacy Shield Overlay -->
     <div
@@ -376,16 +398,21 @@
         inMemoryPersistence,
         initializeAuth,
         sendPasswordResetEmail,
+        signOut,
+        updatePassword,
         verifyPasswordResetCode,
       } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
       import {
         collection,
         getDocsFromServer,
         getFirestore,
+        increment,
         initializeFirestore,
         limit,
         memoryLocalCache,
         query,
+        serverTimestamp,
+        updateDoc,
         where,
       } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
@@ -450,8 +477,6 @@
       const ruleLength = document.getElementById("rule-length");
       const ruleMatch = document.getElementById("rule-match");
 
-      const noticeBanner = document.getElementById("notice-banner");
-      const noticeBannerText = document.getElementById("notice-banner-text");
       const verifiedSaveNote = document.getElementById("verified-save-note");
       const submitBtn = document.getElementById("submit-btn");
 
@@ -470,24 +495,60 @@
         if (viewName === "success") successView.classList.remove("hidden");
       }
 
-      function setNotice(tone, message) {
-        if (!message) {
-          noticeBanner.classList.add("hidden");
-          noticeBannerText.textContent = "";
+      const toastContainer = document.getElementById("side-toast-notification");
+      const toastIcon = document.getElementById("side-toast-icon");
+      const toastMessage = document.getElementById("side-toast-message");
+      const toastBar = document.getElementById("side-toast-bar");
+      const toastCloseBtn = document.getElementById("side-toast-close");
+      let toastTimer = null;
+
+      function hideToast() {
+        clearTimeout(toastTimer);
+        toastTimer = null;
+        if (toastContainer) toastContainer.classList.add("hidden");
+      }
+
+      if (toastCloseBtn) {
+        toastCloseBtn.addEventListener("click", hideToast);
+      }
+
+      function setNotice(variant, message) {
+        clearTimeout(toastTimer);
+        toastTimer = null;
+        if (!variant || !message) {
+          hideToast();
           return;
         }
-        noticeBannerText.textContent = message;
-        noticeBanner.setAttribute("role", tone === "error" ? "alert" : "status");
-        noticeBanner.setAttribute("aria-live", tone === "error" ? "assertive" : "polite");
-        if (tone === "success") {
-          noticeBanner.className =
-            "mb-4 sm:mb-5 flex items-start gap-2.5 sm:gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 sm:px-4 py-3 text-sm text-emerald-900 min-w-0";
-        } else if (tone === "info") {
-          noticeBanner.className =
-            "mb-4 sm:mb-5 flex items-start gap-2.5 sm:gap-3 rounded-lg border border-blue-200 bg-blue-50 px-3.5 sm:px-4 py-3 text-sm text-blue-950 min-w-0";
-        } else {
-          noticeBanner.className =
-            "mb-4 sm:mb-5 flex items-start gap-2.5 sm:gap-3 rounded-lg border border-red-200 bg-red-50 px-3.5 sm:px-4 py-3 text-sm text-red-900 min-w-0";
+        const isSuccess = variant === "success";
+        const isError = variant === "error";
+        toastContainer.setAttribute("role", isError ? "alert" : "status");
+        toastContainer.setAttribute("aria-live", isError ? "assertive" : "polite");
+        toastContainer.className =
+          "fixed bottom-5 right-3 sm:right-6 z-40 w-[calc(100vw-1.5rem)] max-w-xs overflow-hidden rounded-xl border bg-white text-slate-900 shadow-lg transition-all duration-200 " +
+          (isSuccess
+            ? "border-emerald-200 shadow-emerald-950/10"
+            : isError
+              ? "border-red-200 shadow-red-950/10"
+              : "border-blue-200 shadow-slate-900/10");
+        toastIcon.className =
+          "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border " +
+          (isSuccess
+            ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+            : isError
+              ? "border-red-200 bg-red-50 text-red-700"
+              : "border-blue-200 bg-blue-50 text-blue-700");
+        toastIcon.innerHTML = isSuccess
+          ? '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>'
+          : isError
+            ? '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+            : '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>';
+        toastBar.className =
+          "h-1 w-full " +
+          (isSuccess ? "bg-emerald-500" : isError ? "bg-red-500" : "bg-blue-600");
+        toastMessage.textContent = message;
+        toastContainer.classList.remove("hidden");
+        if (!isError) {
+          toastTimer = setTimeout(hideToast, 7000);
         }
       }
 
@@ -699,18 +760,18 @@
         }
       }
 
-      function mapAuthError(code) {
+      function mapAuthError(code, fallbackMessage) {
         switch (code) {
           case "auth/expired-action-code":
             return {
               message:
-                "This reset link has expired. Enter your email below and click Send Reset Link to get a fresh one.",
+                "This reset link has expired. Request a new password reset link or try again.",
               isLinkInvalid: true,
             };
           case "auth/invalid-action-code":
             return {
               message:
-                "This reset link is invalid or has already been used. Enter your email below to request a fresh reset link.",
+                "This reset link is invalid or has already been used.",
               isLinkInvalid: true,
             };
           case "auth/invalid-email":
@@ -725,9 +786,10 @@
               isLinkInvalid: true,
             };
           case "auth/user-not-found":
+          case "kirayahub/account-not-found":
             return {
               message:
-                "No KirayaHub account was found for that email address. Check the spelling and try again.",
+                "No KirayaHub account was found in Firebase for that email address and username.",
               isLinkInvalid: false,
             };
           case "auth/weak-password":
@@ -737,9 +799,10 @@
               isLinkInvalid: false,
             };
           case "auth/network-request-failed":
+          case "unavailable":
             return {
               message:
-                "Could not reach Firebase Authentication. Check your internet connection and try again.",
+                "Could not reach Firebase right now. Check your internet connection and try again.",
               isLinkInvalid: false,
             };
           case "auth/too-many-requests":
@@ -747,11 +810,18 @@
               message: "Too many reset requests were made. Please wait a moment and try again.",
               isLinkInvalid: false,
             };
+          case "permission-denied":
+            return {
+              message:
+                "Firestore security rules blocked updating this account record. Check your Firebase Firestore rules for users/admins.",
+              isLinkInvalid: false,
+            };
           default:
             return {
               message:
-                "We could not verify that reset link. Enter your email below to send a new password reset link.",
-              isLinkInvalid: true,
+                fallbackMessage ||
+                "Unable to complete the password update in Firebase right now. Please try again.",
+              isLinkInvalid: false,
             };
         }
       }
@@ -859,7 +929,76 @@
         }
       }
 
-      // Step 2: Strict password validation and update/fallback submit
+      async function findMatchingFirestoreAccounts(emailValue, usernameValue) {
+        const trimmedEmail = (emailValue || "").trim();
+        const lowerEmail = trimmedEmail.toLowerCase();
+        const emailCandidates = lowerEmail === trimmedEmail ? [lowerEmail] : [lowerEmail, trimmedEmail];
+
+        const trimmedUsername = (usernameValue || "").trim();
+        const usernameCandidates = trimmedUsername
+          ? Array.from(new Set([trimmedUsername.toLowerCase(), trimmedUsername]))
+          : [];
+
+        const matchedMap = new Map();
+        let firstError = null;
+
+        for (const collectionName of FIRESTORE_USER_COLLECTIONS) {
+          for (const candidate of emailCandidates) {
+            try {
+              const snap = await getDocsFromServer(
+                query(collection(db, collectionName), where("email", "==", candidate))
+              );
+              snap.docs.forEach((docSnap) => {
+                const key = collectionName + "/" + docSnap.id;
+                if (!matchedMap.has(key)) {
+                  const data = docSnap.data() || {};
+                  const stored = [data.username, data.userName, data.user_name].find(
+                    (val) => typeof val === "string" && val.trim().length > 0
+                  );
+                  matchedMap.set(key, {
+                    ref: docSnap.ref,
+                    collectionName,
+                    username: stored ? stored.trim() : null,
+                  });
+                }
+              });
+            } catch (err) {
+              if (!firstError) firstError = err;
+            }
+          }
+
+          for (const uname of usernameCandidates) {
+            try {
+              const snap = await getDocsFromServer(
+                query(collection(db, collectionName), where("username", "==", uname))
+              );
+              snap.docs.forEach((docSnap) => {
+                const key = collectionName + "/" + docSnap.id;
+                if (!matchedMap.has(key)) {
+                  const data = docSnap.data() || {};
+                  const stored = [data.username, data.userName, data.user_name].find(
+                    (val) => typeof val === "string" && val.trim().length > 0
+                  );
+                  matchedMap.set(key, {
+                    ref: docSnap.ref,
+                    collectionName,
+                    username: stored ? stored.trim() : null,
+                  });
+                }
+              });
+            } catch (err) {
+              if (!firstError) firstError = err;
+            }
+          }
+        }
+
+        return {
+          docs: Array.from(matchedMap.values()),
+          firstError,
+        };
+      }
+
+      // Step 2: Strict password validation, Firebase overwrite, global logout, and side toast
       resetForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         setNotice(null, "");
@@ -907,11 +1046,59 @@
         syncPasswordState();
 
         try {
-          if (verifiedOobCode && verifiedEmail) {
-            // Verified email reset link: update password directly in Firebase Auth
-            await confirmPasswordReset(auth, verifiedOobCode, newPassword);
+          let updatedAuthPassword = false;
+          let sentResetEmail = false;
 
-            const completedEmail = verifiedEmail;
+          if (verifiedOobCode && verifiedEmail) {
+            await confirmPasswordReset(auth, verifiedOobCode, newPassword);
+            updatedAuthPassword = true;
+          } else if (
+            auth.currentUser &&
+            auth.currentUser.email &&
+            auth.currentUser.email.toLowerCase() === email.toLowerCase()
+          ) {
+            await updatePassword(auth.currentUser, newPassword);
+            updatedAuthPassword = true;
+          }
+
+          const { docs: matchedDocs, firstError } = await findMatchingFirestoreAccounts(
+            email,
+            username
+          );
+
+          let updatedFirestoreCount = 0;
+          let resolvedUsername = username;
+
+          if (matchedDocs.length > 0) {
+            const payload = {
+              password: newPassword,
+              passwordUpdatedAt: serverTimestamp(),
+              forceLogoutAt: serverTimestamp(),
+              sessionInvalidatedAt: serverTimestamp(),
+              forceLogout: true,
+              sessionVersion: increment(1),
+            };
+            for (const entry of matchedDocs) {
+              await updateDoc(entry.ref, { ...payload });
+              updatedFirestoreCount += 1;
+              if (!resolvedUsername && entry.username) {
+                resolvedUsername = entry.username.toLowerCase();
+              }
+            }
+          } else if (!updatedAuthPassword) {
+            if (firstError) {
+              throw firstError;
+            }
+            await sendPasswordResetEmail(auth, email);
+            sentResetEmail = true;
+          }
+
+          try {
+            await signOut(auth);
+          } catch {}
+
+          if (updatedFirestoreCount > 0 || updatedAuthPassword) {
+            const completedEmail = verifiedEmail || email;
             verifiedOobCode = null;
             newPasswordInput.value = "";
             confirmPasswordInput.value = "";
@@ -919,8 +1106,8 @@
             confirmPasswordInput.type = "password";
 
             successEmail.textContent = completedEmail;
-            if (username) {
-              successUsername.textContent = "@" + username;
+            if (resolvedUsername) {
+              successUsername.textContent = "@" + resolvedUsername;
               successUsernameRow.classList.remove("hidden");
             } else {
               successUsernameRow.classList.add("hidden");
@@ -934,16 +1121,21 @@
             }
 
             showOnlyView("success");
-          } else {
-            // Direct visit without oobCode: smoothly send Firebase password reset link
-            await sendPasswordResetEmail(auth, email);
+            setNotice("success", "Password updated successfully!");
+          } else if (sentResetEmail) {
+            newPasswordInput.value = "";
+            confirmPasswordInput.value = "";
+            newPasswordInput.type = "password";
+            confirmPasswordInput.type = "password";
             setNotice(
-              "success",
-              `Firebase Authentication requires verifying your email link before saving a new password. A fresh reset link has been sent to ${email} — open it to return here and finish updating your password.`
+              "info",
+              `Verification link sent to ${email}. Open the link in your inbox to finish updating Firebase Authentication.`
             );
+          } else {
+            setNotice("error", "No matching account found in Firebase for this Email ID.");
           }
         } catch (err) {
-          const mapped = mapAuthError(err && err.code);
+          const mapped = mapAuthError(err && err.code, err && err.message);
           if (mapped.isLinkInvalid && verifiedOobCode) {
             verifiedOobCode = null;
             verifiedEmail = null;
